@@ -44,22 +44,14 @@ class ContactUsColumn extends StatelessWidget {
     return int.tryParse(raw.trim());
   }
 
-  void _openChat() {
-    final userId = _currentUserId();
-    if (userId == null) {
+  /// The chat API picks the support employee itself (`POST conversations/support`).
+  Future<void> _openChat() async {
+    if (_currentUserId() == null) {
       AppSnackBar.error('تعذر تحديد حسابك. أعد تسجيل الدخول.');
       return;
     }
-
-    _withAvailableSupporter((availableSupporter) async {
-      Get.to(
-        ChatScreen(
-          userId: userId,
-          receiverId: availableSupporter.autoId,
-          clientName: availableSupporter.fullName,
-        ),
-      );
-    });
+    if (!await ensureActiveSubscription()) return;
+    Get.to(() => const ChatScreen());
   }
 
   void _openVoiceCall() {
