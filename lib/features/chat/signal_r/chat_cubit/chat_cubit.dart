@@ -130,12 +130,30 @@ class ChatCubit extends Cubit<ChatState> {
         hasMore = page.hasMore && next != null && next != _afterCursor;
         if (next != null) _afterCursor = next;
       }
+      await _resyncLatestWindow(id);
       if (!isClosed) emit(state.copyWith(messages: _merged()));
       _markReadLatest();
     } catch (e) {
       log('[CHAT] recover failed: $e');
     } finally {
       _recovering = false;
+    }
+  }
+
+  /// `afterId` only returns new messages, so edits and deletes of messages already on
+  /// screen are picked up by reloading the latest page and dropping what is gone.
+  Future<void> _resyncLatestWindow(int conversationId) async {
+    final page = await api.getMessages(conversationId);
+    if (page.messages.isEmpty) {
+      _saved.clear();
+      return;
+    }
+    final oldest = page.messages.first.autoId;
+    final fresh = {for (final m in page.messages) m.autoId};
+    // Without older pages, the latest page is the whole conversation.
+    _saved.removeWhere((id, _) => (!page.hasMore || id >= oldest) && !fresh.contains(id));
+    for (final m in page.messages) {
+      _saved[m.autoId] = m;
     }
   }
 

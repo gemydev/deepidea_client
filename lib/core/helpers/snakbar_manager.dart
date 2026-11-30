@@ -7,7 +7,7 @@ class AppSnackBar {
     required String message,
     Color backgroundColor = Colors.black87,
     Color textColor = Colors.white,
-    SnackPosition position = SnackPosition.BOTTOM,
+    SnackPosition position = SnackPosition.TOP,
     int durationSeconds = 2,
     IconData? icon,
   }) {
@@ -39,7 +39,7 @@ class AppSnackBar {
       message: message,
       backgroundColor: Colors.red,
       icon: Icons.error,
-      position: position ?? SnackPosition.BOTTOM,
+      position: position ?? SnackPosition.TOP,
     );
   }
 

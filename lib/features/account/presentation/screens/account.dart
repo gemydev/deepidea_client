@@ -1,5 +1,8 @@
 // lib/features/account/presentation/screens/account_screen.dart
 
+import 'app_permissions_screen.dart';
+import 'praivacy.dart';
+
 import 'package:remotely/core/helpers/snakbar_manager.dart';
 import 'package:remotely/core/helpers/whatsapp_launcher.dart';
 import 'package:remotely/core/utils/color_manager/color_manager.dart';
@@ -183,6 +186,21 @@ class _AccountScreenState extends State<AccountScreen> with RouteResumeRefreshMi
                         onRenewPackage: _openRenewWhatsApp,
                         onLogout: _handleLogout,
                         isLoggingOut: _isLoggingOut,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ListTile(
+                      leading: const Icon(Icons.verified_user_outlined),
+                      title: const Text('أذونات التطبيق'),
+                      onTap: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(builder: (_) => const AppPermissionsScreen()),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: const Text('سياسة الخصوصية'),
+                      onTap: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(builder: (_) => const Privacy()),
                       ),
                     ),
                     const SizedBox(height: 24),

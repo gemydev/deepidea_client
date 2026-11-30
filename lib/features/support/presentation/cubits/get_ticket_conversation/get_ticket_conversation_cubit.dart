@@ -95,7 +95,7 @@ class GetTicketConversationCubit extends Cubit<GetTicketConversationState> {
   /// Re-sends a message that previously failed.
   Future<bool> retryPendingMessage({required String ticketId, required String localId}) async {
     final index = _pending.indexWhere((m) => m.localId == localId);
-    if (index == -1) return false;
+    if (index == -1 || _pending[index].status != PendingMessageStatus.failed) return false;
 
     final retried = _pending[index].copyWith(
       status: PendingMessageStatus.sending,
@@ -124,7 +124,7 @@ class GetTicketConversationCubit extends Cubit<GetTicketConversationState> {
     try {
       // Upload attachments first; ids from a previous attempt are kept on retry.
       final fileIds = [...pending.uploadedFileIds];
-      for (var i = fileIds.length; i < pending.attachments.length; i++) {
+      for (var i = pending.uploadedAttachmentCount; i < pending.attachments.length; i++) {
         final uploaded = await uploadFilesUseCase(pending.attachments[i]);
         final ids = uploaded.fold<List<int>?>(
           (_) => null,
@@ -135,7 +135,7 @@ class GetTicketConversationCubit extends Cubit<GetTicketConversationState> {
           return false;
         }
         fileIds.addAll(ids);
-        _setUploadedIds(pending.localId, fileIds);
+        _setUploadedIds(pending.localId, fileIds, i + 1);
       }
 
       final eitherReplyOrFailure = await replyUserTicketUseCase(
@@ -174,10 +174,10 @@ class GetTicketConversationCubit extends Cubit<GetTicketConversationState> {
     return sent;
   }
 
-  void _setUploadedIds(String localId, List<int> ids) {
+  void _setUploadedIds(String localId, List<int> ids, int count) {
     final index = _pending.indexWhere((m) => m.localId == localId);
     if (index == -1) return;
-    _pending[index] = _pending[index].copyWith(uploadedFileIds: List.unmodifiable(ids));
+    _pending[index] = _pending[index].copyWith(uploadedFileIds: List.unmodifiable(ids), uploadedAttachmentCount: count);
   }
 
   void _markSent(String localId) {

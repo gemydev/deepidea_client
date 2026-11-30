@@ -4,17 +4,21 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/helpers/snakbar_manager.dart';
+import '../../../core/utils/formatter/date_format.dart';
 import '../../../core/utils/color_manager/color_manager.dart';
 import '../../../core/widgets/custom_text.dart';
-import '../../support/presentation/widgets/sub_app_bar.dart';
 import '../data/api_service.dart';
 import '../models/chat_models.dart';
 import '../signal_r/chat_cubit/chat_cubit.dart';
 import '../signal_r/chat_cubit/chat_state.dart';
 import '../signal_r/signal_r_service.dart';
+import '../widgets/chat_attachment_preview.dart';
+
+final _attachmentCache = <int, Future<Uint8List>>{};
 
 /// Support chat with the client's assigned support employee.
 class ChatScreen extends StatelessWidget {
@@ -95,24 +99,43 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
     });
   }
 
+  /// Attachment bytes, fetched once per message (thumbnails and opening share them).
+  Future<Uint8List> _bytesFor(ChatMessage message) => _attachmentCache.putIfAbsent(message.autoId, () {
+        final future = _cubit.attachmentBytes(message).then(Uint8List.fromList);
+        // A failed download is not cached, so the next tap tries again.
+        future.catchError((Object _) {
+          _attachmentCache.remove(message.autoId);
+          return Uint8List(0);
+        });
+        return future;
+      });
+
   Future<void> _openAttachment(ChatMessage message) async {
-    if (message.isPending) return;
-    AppSnackBar.info('جاري تحميل المرفق...');
+    final local = message.localFilePath;
+    if (message.isPending) {
+      if (local != null && !message.isImage) await OpenFilex.open(local);
+      return;
+    }
     try {
-      final bytes = Uint8List.fromList(await _cubit.attachmentBytes(message));
-      if (!mounted) return;
       if (message.isImage) {
+        final bytes = await _bytesFor(message);
+        if (!mounted) return;
         Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => _ImagePreview(bytes: bytes, title: message.fileName ?? 'صورة'),
         ));
         return;
       }
-      final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+      AppSnackBar.info('جاري فتح الملف...');
+      final bytes = await _bytesFor(message);
+      final dir = await getTemporaryDirectory();
       final name = (message.fileName ?? 'attachment_${message.autoId}')
           .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final file = File('${dir.path}/${DateTime.now().millisecondsSinceEpoch}_$name');
-      await file.writeAsBytes(bytes);
-      AppSnackBar.success('تم الحفظ: ${file.path}');
+      final file = File('${dir.path}/${message.autoId}_$name');
+      if (!await file.exists()) await file.writeAsBytes(bytes);
+      final result = await OpenFilex.open(file.path);
+      if (result.type != ResultType.done) {
+        AppSnackBar.error('لا يوجد تطبيق على الجهاز لفتح هذا الملف');
+      }
     } on ChatApiException catch (e) {
       AppSnackBar.error(e.message);
     } catch (_) {
@@ -172,37 +195,41 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      backgroundColor: CustomColorsManager.white,
-      body: SafeArea(
-        child: BlocBuilder<ChatCubit, ChatState>(
-          builder: (context, state) {
-            return Column(
+    // Same look as the support app's chat (ClientSupportChatScreen).
+    return BlocBuilder<ChatCubit, ChatState>(
+      builder: (context, state) {
+        return Scaffold(
+          resizeToAvoidBottomInset: true,
+          backgroundColor: CustomColorsManager.scaffoldBGColor,
+          appBar: AppBar(
+            backgroundColor: CustomColorsManager.white,
+            surfaceTintColor: CustomColorsManager.white,
+            title: Text(
+              state.supportUser?.name.isNotEmpty == true ? state.supportUser!.name : 'خدمة العملاء',
+              style: const TextStyle(color: CustomColorsManager.mainTextColor),
+            ),
+          ),
+          body: SafeArea(
+            child: Column(
               children: [
-                SubAppBar(
-                  title: state.supportUser?.name.isNotEmpty == true
-                      ? state.supportUser!.name
-                      : 'خدمة العملاء',
-                  withBottomPadding: false,
-                ),
-                SizedBox(
-                  height: 22,
-                  child: state.otherTyping
-                      ? const CustomText(
-                          'يكتب الآن...',
-                          fontSize: 12,
-                          color: CustomColorsManager.lightTextColor,
-                        )
-                      : null,
-                ),
+                if (state.otherTyping)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+                    color: CustomColorsManager.white,
+                    child: const Text(
+                      'يكتب الآن…',
+                      style: TextStyle(fontSize: 12, color: CustomColorsManager.lightGrayTextColor),
+                    ),
+                  ),
                 Expanded(child: _buildBody(state)),
+                if (state.status == ChatStatus.ready && state.replyTo != null) _replyBanner(state.replyTo!),
                 if (state.status == ChatStatus.ready) _buildInputBar(state),
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -242,6 +269,7 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
         return ListView.builder(
           controller: _scroll,
           reverse: true,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           physics: const BouncingScrollPhysics(),
           itemCount: count,
           itemBuilder: (_, index) {
@@ -251,93 +279,100 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
                 child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
               );
             }
-            final message = state.messages[state.messages.length - 1 - index];
-            return _MessageBubble(
+            final position = state.messages.length - 1 - index;
+            final message = state.messages[position];
+            final older = position > 0 ? state.messages[position - 1] : null;
+            final bubble = _MessageBubble(
               message: message,
               isMe: state.isMine(message),
               replyTo: state.messageById(message.replyToMessageId),
               onLongPress: () => _showActions(message),
               onTapFailed: () => _cubit.retry(message),
               onOpenAttachment: () => _openAttachment(message),
+              loadBytes: () => _bytesFor(message),
+            );
+            // The first message of each day gets a day label above it.
+            if (older != null && !isDifferentDay(older.createdDate, message.createdDate)) return bubble;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [_DaySeparator(chatDayLabel(message.createdDate)), bubble],
             );
           },
         );
     }
   }
 
-  Widget _buildInputBar(ChatState state) {
-    final replyTo = state.replyTo;
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (replyTo != null)
-            Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: CustomColorsManager.profileBGColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.reply, size: 18, color: CustomColorsManager.primaryColor),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: CustomText(
-                      _preview(replyTo),
-                      fontSize: 13,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  GestureDetector(onTap: _cubit.clearReply, child: const Icon(Icons.close, size: 18)),
-                ],
+  Widget _replyBanner(ChatMessage replyTo) => Container(
+        color: CustomColorsManager.white,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Row(
+          children: [
+            Container(width: 3, height: 34, color: CustomColorsManager.primaryColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'رد على: ${_preview(replyTo)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: CustomColorsManager.lightGrayTextColor),
               ),
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.attach_file, color: CustomColorsManager.primaryColor),
-                onPressed: _pickFile,
-              ),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: CustomColorsManager.white,
-                    borderRadius: BorderRadius.circular(25),
-                    border: Border.all(color: CustomColorsManager.black),
+            IconButton(icon: const Icon(Icons.close, size: 20), onPressed: _cubit.clearReply),
+          ],
+        ),
+      );
+
+  Widget _buildInputBar(ChatState state) {
+    return Container(
+      color: CustomColorsManager.white,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.attach_file, color: CustomColorsManager.primaryColor),
+            onPressed: _pickFile,
+          ),
+          Expanded(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 120),
+              child: TextField(
+                controller: _controller,
+                minLines: 1,
+                maxLines: 5,
+                maxLength: ChatApi.maxContentLength,
+                textInputAction: TextInputAction.newline,
+                onChanged: _cubit.onTextChanged,
+                decoration: InputDecoration(
+                  hintText: 'اكتب رسالتك…',
+                  counterText: '',
+                  filled: true,
+                  fillColor: CustomColorsManager.scaffoldBGColor,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: BorderSide.none,
                   ),
-                  child: TextField(
-                    controller: _controller,
-                    minLines: 1,
-                    maxLines: 5,
-                    maxLength: ChatApi.maxContentLength,
-                    style: const TextStyle(color: Colors.black),
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      counterText: '',
-                      hintText: 'اكتب رسالة...',
-                      hintStyle: TextStyle(color: CustomColorsManager.lightTextColor),
-                    ),
-                    onChanged: _cubit.onTextChanged,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: BorderSide.none,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: CustomColorsManager.primaryColor,
-                child: IconButton(
-                  icon: const Icon(Icons.send, color: Colors.white),
-                  onPressed: _send,
-                ),
-              ),
-            ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          CircleAvatar(
+            radius: 23,
+            backgroundColor: CustomColorsManager.primaryColor,
+            child: IconButton(
+              icon: const Icon(Icons.send, color: Colors.white, size: 20),
+              onPressed: _send,
+            ),
           ),
         ],
       ),
@@ -349,6 +384,7 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _scroll.dispose();
+    _attachmentCache.clear();
     super.dispose();
   }
 }
@@ -366,10 +402,12 @@ class _MessageBubble extends StatelessWidget {
     required this.onLongPress,
     required this.onTapFailed,
     required this.onOpenAttachment,
+    required this.loadBytes,
   });
 
   final ChatMessage message;
   final bool isMe;
+  final Future<Uint8List> Function() loadBytes;
   final ChatMessage? replyTo;
   final VoidCallback onLongPress;
   final VoidCallback onTapFailed;
@@ -377,90 +415,66 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isMe ? Colors.white : Colors.black87;
-    final metaColor = isMe ? Colors.white70 : CustomColorsManager.lightTextColor;
-    final time = '${message.createdDate.hour.toString().padLeft(2, '0')}:'
-        '${message.createdDate.minute.toString().padLeft(2, '0')}';
+    final bg = isMe ? CustomColorsManager.primaryColor : CustomColorsManager.white;
+    final fg = isMe ? Colors.white : CustomColorsManager.mainTextColor;
+    final metaColor = fg.withValues(alpha: 0.7);
 
     return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: isMe ? Alignment.centerLeft : Alignment.centerRight,
       child: GestureDetector(
         onLongPress: onLongPress,
         onTap: message.status == ChatSendStatus.failed ? onTapFailed : null,
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-          constraints: const BoxConstraints(maxWidth: 280),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
           decoration: BoxDecoration(
-            color: isMe ? CustomColorsManager.primaryColor : CustomColorsManager.grayColor,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(isMe ? 16 : 0),
-              topRight: Radius.circular(isMe ? 0 : 16),
-              bottomLeft: const Radius.circular(16),
-              bottomRight: const Radius.circular(16),
-            ),
+            color: bg,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 3,
+                offset: const Offset(0, 1),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (message.replyToMessageId != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: CustomText(
-                    replyTo == null ? 'رد على رسالة' : _preview(replyTo!),
-                    fontSize: 12,
-                    color: metaColor,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+              if (!isMe && message.senderName.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    message.senderName,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: CustomColorsManager.primaryColor,
+                    ),
                   ),
                 ),
+              if (message.replyToMessageId != null) _quoted(),
               if (message.isFile)
-                GestureDetector(
-                  onTap: onOpenAttachment,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        message.isImage ? Icons.image_outlined : Icons.insert_drive_file_outlined,
-                        color: textColor,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: CustomText(
-                          message.fileName ?? 'مرفق',
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                          decoration: TextDecoration.underline,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: ChatAttachmentPreview(
+                    fileName: message.fileName,
+                    isImage: message.isImage,
+                    isMe: isMe,
+                    localFilePath: message.localFilePath,
+                    loadBytes: message.isPending ? null : loadBytes,
+                    onTap: onOpenAttachment,
                   ),
                 ),
               if (message.content.isNotEmpty)
-                Padding(
-                  padding: EdgeInsets.only(top: message.isFile ? 6 : 0),
-                  child: CustomText(
-                    message.content,
-                    maxLines: 200,
-                    fontSize: 15,
-                    height: 1.35,
-                    color: textColor,
-                  ),
-                ),
-              const SizedBox(height: 4),
+                Text(message.content, style: TextStyle(color: fg, fontSize: 15)),
+              const SizedBox(height: 3),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CustomText(time, fontSize: 11, color: metaColor),
+                  Text(formatArabicTime(message.createdDate), style: TextStyle(fontSize: 10, color: metaColor)),
                   if (isMe) ...[
                     const SizedBox(width: 4),
                     _statusIcon(metaColor),
@@ -473,6 +487,27 @@ class _MessageBubble extends StatelessWidget {
       ),
     );
   }
+
+  Widget _quoted() => Container(
+        margin: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: (isMe ? Colors.white : CustomColorsManager.primaryColor).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+          border: Border(
+            right: BorderSide(color: isMe ? Colors.white : CustomColorsManager.primaryColor, width: 2),
+          ),
+        ),
+        child: Text(
+          replyTo == null ? 'رد على رسالة' : _preview(replyTo!),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            color: (isMe ? Colors.white : CustomColorsManager.mainTextColor).withValues(alpha: 0.9),
+          ),
+        ),
+      );
 
   Widget _statusIcon(Color color) {
     switch (message.status) {
@@ -488,7 +523,12 @@ class _MessageBubble extends StatelessWidget {
           ],
         );
       case ChatSendStatus.sent:
-        return Icon(message.isRead ? Icons.done_all : Icons.done, size: 14, color: color);
+        // Read receipts turn blue, like WhatsApp.
+        return Icon(
+          message.isRead ? Icons.done_all : Icons.done,
+          size: 14,
+          color: message.isRead ? Colors.lightBlueAccent : color,
+        );
     }
   }
 }
@@ -504,11 +544,34 @@ class _ImagePreview extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: CustomText(title, color: Colors.white, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: CustomText(title, color: Colors.black, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: Center(child: InteractiveViewer(child: Image.memory(bytes))),
+    );
+  }
+}
+
+/// WhatsApp-style day separator between messages of different days.
+class _DaySeparator extends StatelessWidget {
+  const _DaySeparator(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 3, offset: const Offset(0, 1)),
+          ],
+        ),
+        child: Text(label, style: const TextStyle(fontSize: 12, color: Color(0xff6C757D))),
+      ),
     );
   }
 }

@@ -33,6 +33,7 @@ class LegalInfoScreen extends StatelessWidget {
         int closedCount = 0;
         int openCount = 0;
         int underProgressCount = 0;
+        int completedCount = 0;
 
         final bool loaded = state is GetAllTicketsLoaded;
         if (loaded) {
@@ -40,6 +41,7 @@ class LegalInfoScreen extends StatelessWidget {
           closedCount = state.closedTickets.length;
           openCount = state.currentTickets.length;
           underProgressCount = state.underProgressTickets.length;
+          completedCount = state.completedTickets.length;
         }
 
         return Padding(
@@ -104,6 +106,16 @@ class LegalInfoScreen extends StatelessWidget {
                         Expanded(
                           child: InfoCard(
                             iconPath: CustomAssetsManager.trueCircle,
+                            label: 'تمت المعالجة',
+                            count: '$completedCount',
+                            cardColor: const Color(0xff0D9488),
+                            onTap: () => _openTicketsInShellWithFilter(context, 2),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: InfoCard(
+                            iconPath: CustomAssetsManager.trueCircle,
                             label: 'تذاكر مغلقه',
                             count: '$closedCount',
                             cardColor: CustomColorsManager.green,
@@ -141,7 +153,8 @@ class InfoCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 140,
+        // Four cards in a row: room for a two-line label (e.g. «تذاكر تحت المعالجه»).
+        height: 150,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
           color: cardColor.withValues(alpha: 0.20),

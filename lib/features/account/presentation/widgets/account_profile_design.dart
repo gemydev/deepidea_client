@@ -307,7 +307,8 @@ class _PersonalInfoTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 CustomText(
-                  value,
+                  // Phone numbers and emails read left to right ("+966…", not "…966+").
+                  RegExp(r'[؀-ۿ]').hasMatch(value) ? value : '\u2066$value\u2069',
                   style: CustomStyleManger.normalText.copyWith(
                     fontSize: 13,
                     color: CustomColorsManager.lightGrayTextColor,

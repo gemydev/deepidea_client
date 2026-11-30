@@ -162,7 +162,7 @@ class _MessagesListState extends State<MessagesList> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               CustomText(
-                                formatArabicDateTime(item.createdDate?.toString() ?? ''),
+                                item.createdDate == null ? '' : formatArabicDateTimeOf(item.createdDate!),
                                 style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
                               ),
                               if (isClientMessage) ...[
@@ -267,7 +267,7 @@ class _PendingMessageBubble extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CustomText(
-                        formatArabicDateTime(message.createdAt.toIso8601String()),
+                        formatArabicDateTimeOf(message.createdAt),
                         style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
                       ),
                       const SizedBox(width: 6),

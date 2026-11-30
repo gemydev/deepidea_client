@@ -1,6 +1,8 @@
 /// Models for the Customer Chat API (`MyPortalStoreAPI/Chat`) and its SignalR events.
 library;
 
+import '../../../core/utils/formatter/date_format.dart';
+
 int _int(dynamic v) => v is int ? v : int.tryParse('${v ?? ''}') ?? 0;
 
 int? _intOrNull(dynamic v) => v == null ? null : (v is int ? v : int.tryParse('$v'));
@@ -10,7 +12,7 @@ String? _str(dynamic v) => v?.toString();
 bool _bool(dynamic v) => v == true || v?.toString().toLowerCase() == 'true';
 
 /// `createdDate` comes in the site's server time without an offset, so it is parsed as local time.
-DateTime _date(dynamic v) => DateTime.tryParse('${v ?? ''}') ?? DateTime.now();
+DateTime _date(dynamic v) => parseServerDate('${v ?? ''}') ?? DateTime.now();
 
 /// A chat participant. Ownership must be checked with [id] and [userType] together,
 /// because a client id can equal an employee id.
@@ -53,7 +55,7 @@ class ChatConversation {
   factory ChatConversation.fromJson(Map<String, dynamic> json) => ChatConversation(
         conversationId: _int(json['conversationId']),
         lastMessageTime:
-            json['lastMessageTime'] == null ? null : DateTime.tryParse('${json['lastMessageTime']}'),
+            json['lastMessageTime'] == null ? null : parseServerDate('${json['lastMessageTime']}'),
         firstUser: json['firstUser'] is Map
             ? ChatUser.fromJson(Map<String, dynamic>.from(json['firstUser']))
             : null,

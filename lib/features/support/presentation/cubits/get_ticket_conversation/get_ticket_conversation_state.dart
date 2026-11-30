@@ -14,6 +14,7 @@ class PendingMessage extends Equatable {
   /// Local files attached to the message, and the ids of those already uploaded.
   final List<File> attachments;
   final List<int> uploadedFileIds;
+  final int uploadedAttachmentCount;
 
   const PendingMessage({
     required this.localId,
@@ -23,12 +24,14 @@ class PendingMessage extends Equatable {
     this.errorMessage,
     this.attachments = const [],
     this.uploadedFileIds = const [],
+    this.uploadedAttachmentCount = 0,
   });
 
   PendingMessage copyWith({
     PendingMessageStatus? status,
     String? errorMessage,
     List<int>? uploadedFileIds,
+    int? uploadedAttachmentCount,
   }) {
     return PendingMessage(
       localId: localId,
@@ -38,12 +41,13 @@ class PendingMessage extends Equatable {
       errorMessage: errorMessage,
       attachments: attachments,
       uploadedFileIds: uploadedFileIds ?? this.uploadedFileIds,
+      uploadedAttachmentCount: uploadedAttachmentCount ?? this.uploadedAttachmentCount,
     );
   }
 
   @override
   List<Object?> get props =>
-      [localId, message, createdAt, status, errorMessage, attachments, uploadedFileIds];
+      [localId, message, createdAt, status, errorMessage, attachments, uploadedFileIds, uploadedAttachmentCount];
 }
 
 abstract class GetTicketConversationState extends Equatable {

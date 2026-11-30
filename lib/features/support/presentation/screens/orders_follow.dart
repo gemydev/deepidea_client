@@ -36,6 +36,7 @@ const List<_TicketFilterChipData> _kTicketFilters = [
   _TicketFilterChipData(label: 'جميع التذاكر', statusId: null),
   _TicketFilterChipData(label: 'مفتوحة', statusId: 6),
   _TicketFilterChipData(label: 'جاري المعالجة', statusId: 8),
+  _TicketFilterChipData(label: 'تمت المعالجة', statusId: 2),
   _TicketFilterChipData(label: 'مغلقة', statusId: 4),
 ];
 
@@ -51,6 +52,9 @@ class _TicketOrdersFollowState extends State<TicketOrdersFollow>
 
   void _syncEmptyMessageForFilter() {
     switch (_filterStatusId) {
+      case 2:
+        _emptyMessage = 'لا توجد طلبات تمت معالجتها';
+        break;
       case 4:
         _emptyMessage = 'لا توجد طلبات مغلقة';
         break;

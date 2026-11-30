@@ -101,7 +101,9 @@ android {
             )
         }
         jniLibs {
-            useLegacyPackaging = false
+            // Uncompressed for the Play AAB. A smaller APK for direct install:
+            // flutter build apk --android-project-arg compressNativeLibs=true
+            useLegacyPackaging = project.hasProperty("compressNativeLibs")
         }
     }
 }

@@ -20,7 +20,7 @@ class TicketSubmissionRequest {
       userId: json['UserId']?.toString() ?? '',
       categoryId: json['CategoryId'],
       fileIds:
-          (json['FileIds'] as List<dynamic>?)
+          ((json['files'] ?? json['FileIds']) as List<dynamic>?)
               ?.map((e) => int.tryParse(e.toString()) ?? 0)
               .toList() ??
           [],
@@ -34,7 +34,7 @@ class TicketSubmissionRequest {
     map['UserId'] = userId;
     map['CategoryId'] = categoryId;
     if (fileIds != null && fileIds!.isNotEmpty) {
-      map['FileIds'] = fileIds;
+      map['files'] = fileIds;
     }
     return map;
   }

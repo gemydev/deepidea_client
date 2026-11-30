@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../../core/helpers/snakbar_manager.dart';
 import '../../../../core/utils/color_manager/color_manager.dart';
 import '../../../../core/utils/style_manager/style_manager.dart';
 import '../../../../core/widgets/custom_text.dart';
@@ -89,14 +90,10 @@ class _TicketAttachmentViewerScreenState extends State<TicketAttachmentViewerScr
       await dio.download(widget.url, path);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم الحفظ: $path')),
-      );
-    } catch (e) {
+      AppSnackBar.success('تم الحفظ: $path');
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذّر التحميل: $e')),
-      );
+      AppSnackBar.error('تعذّر تحميل المرفق');
     } finally {
       if (mounted) setState(() => _downloading = false);
     }

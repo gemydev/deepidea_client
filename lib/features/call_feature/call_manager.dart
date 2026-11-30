@@ -1,5 +1,7 @@
 import 'dart:developer';
 
+import '../../core/services/app_permission_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:remotely/core/config/zego_config.dart';
 import 'package:remotely/core/helpers/preferences_manager.dart';
@@ -99,28 +101,29 @@ class CallManager {
       return;
     }
 
-    final service = ZegoUIKitPrebuiltCallInvitationService();
-    if (!service.isInit) {
-      debugPrint('Call service not initialized — initializing from preferences');
-      await initFromPreferences();
-    }
-    if (!service.isInit) {
-      debugPrint('Call service still not initialized after retry');
-      return;
-    }
-
-    if (calleeID.isEmpty || calleeID == '0') {
-      debugPrint('Call invitation skipped — invalid callee id');
-      return;
-    }
-
-    final callerName =
-        TpPreferencesManager.retrieveString(TpPreferencesManager.clientName) ??
-            'User';
-
     _inviteInProgress = true;
-    _lastInviteAt = now;
     try {
+      if (!await AppPermissionService.instance.ensureCallPermissions(isVideo: isVideo)) return;
+      _lastInviteAt = DateTime.now();
+      final service = ZegoUIKitPrebuiltCallInvitationService();
+      if (!service.isInit) {
+        debugPrint('Call service not initialized — initializing from preferences');
+        await initFromPreferences();
+      }
+      if (!service.isInit) {
+        debugPrint('Call service still not initialized after retry');
+        return;
+      }
+
+      if (calleeID.isEmpty || calleeID == '0') {
+        debugPrint('Call invitation skipped — invalid callee id');
+        return;
+      }
+
+      final callerName =
+          TpPreferencesManager.retrieveString(TpPreferencesManager.clientName) ??
+              'User';
+
       await service.send(
         invitees: [ZegoCallUser(calleeID, calleeName)],
         isVideoCall: isVideo,

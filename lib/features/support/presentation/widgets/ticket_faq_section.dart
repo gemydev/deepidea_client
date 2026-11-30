@@ -62,7 +62,10 @@ class TicketFaqSection extends StatelessWidget {
                     label: Text(category.categoryName ?? ''),
                     selected: isSelected,
                     onSelected: id == null ? null : (_) => cubit.selectCategory(id),
-                    selectedColor: CustomColorsManager.primaryColor.withValues(alpha: 0.15),
+                    backgroundColor: CustomColorsManager.white,
+                    selectedColor: CustomColorsManager.white,
+                    disabledColor: CustomColorsManager.white,
+                    surfaceTintColor: Colors.transparent,
                     checkmarkColor: CustomColorsManager.primaryColor,
                     labelStyle: CustomStyleManger.normalText.copyWith(
                       fontSize: 14,

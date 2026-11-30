@@ -63,7 +63,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return listOfActivityResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -76,7 +76,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -93,7 +93,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -108,7 +108,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -120,13 +120,16 @@ class SupportDataSourceImp implements SupportDataSource {
         query: request.toJson(),
       );
 
+      if (response['statusCode'] != 200) {
+        throw ServerException(message: _serverMessage(response) ?? 'تعذّر إنشاء التذكرة');
+      }
       final SubmitTicketWithFilesResponse finalResponse = SubmitTicketWithFilesResponse.fromJson(
         response,
       );
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -144,7 +147,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -160,12 +163,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      final data = e.response?.data;
-      throw ServerException(
-        message: data is Map && data['message'] != null
-            ? data['message'].toString()
-            : 'تعذّر إرسال الرسالة',
-      );
+      throw ServerException(message: _ticketErrorMessage(e));
     } on FormatException {
       throw ServerException(message: 'تعذّر إرسال الرسالة');
     }
@@ -183,7 +181,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -198,7 +196,7 @@ class SupportDataSourceImp implements SupportDataSource {
 
       return finalResponse;
     } on DioException catch (e) {
-      throw ServerException(message: e.response!.data['message']);
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -210,7 +208,7 @@ class SupportDataSourceImp implements SupportDataSource {
       );
       return GetAllTicketFaqResponse.fromJson(response);
     } on DioException catch (e) {
-      throw ServerException(message: e.response?.data?['message']?.toString());
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
 
@@ -222,7 +220,28 @@ class SupportDataSourceImp implements SupportDataSource {
       );
       return GetFaqsByCategoryResponse.fromJson(response);
     } on DioException catch (e) {
-      throw ServerException(message: e.response?.data?['message']?.toString());
+      throw ServerException(message: _ticketErrorMessage(e));
     }
   }
+}
+
+String? _serverMessage(Object? data) {
+  if (data is! Map) return null;
+  for (final key in ['message', 'statusMessage', 'detail', 'title']) {
+    final value = data[key];
+    if (value is String && value.trim().isNotEmpty) return value;
+  }
+  return null;
+}
+
+String _ticketErrorMessage(DioException error) {
+  final message = _serverMessage(error.response?.data);
+  if (message != null) return message;
+  return switch (error.type) {
+    DioExceptionType.connectionError ||
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.receiveTimeout ||
+    DioExceptionType.sendTimeout => 'تعذّر الاتصال بالخادم، حاول مرة أخرى',
+    _ => 'تعذّر إتمام الطلب',
+  };
 }

@@ -347,6 +347,11 @@ class _CreateTicketOrderState extends State<CreateTicketOrder> {
                               textColor: CustomColorsManager.white,
                               fontSize: 15,
                               onPressed: () {
+                                if (submitTicketWithFilesCubit.state is SubmitTicketWithFilesLoading) return;
+                                if (uploadFilesCubit.state is UploadFilesLoading) {
+                                  AppSnackBar.info('انتظر اكتمال رفع المرفق');
+                                  return;
+                                }
                                 if (!_formKey.currentState!.validate()) {
                                   return;
                                 }
@@ -357,21 +362,21 @@ class _CreateTicketOrderState extends State<CreateTicketOrder> {
 
                                 final uploadedIds = uploadFilesCubit.uploadedFileIds;
 
+                                final userId = TpPreferencesManager.retrieveString(
+                                  TpPreferencesManager.userId,
+                                )?.trim();
+                                if (userId == null || userId.isEmpty) {
+                                  AppSnackBar.error('تعذّر تحديد حسابك. أعد تسجيل الدخول.');
+                                  return;
+                                }
+
                                 final request = TicketSubmissionRequest(
                                   msg: msgController.text.trim(),
                                   fileIds: uploadedIds.isEmpty ? null : uploadedIds,
                                   subject: subjectController.text.trim(),
-                                  userId:
-                                      TpPreferencesManager.retrieveString(
-                                        TpPreferencesManager.userId,
-                                      ) ??
-                                      "",
+                                  userId: userId,
                                   categoryId: categoryId,
                                 );
-                                debugPrint(
-                                  'TicketSubmissionRequest: ${request.toJson()}',
-                                );
-
                                 submitTicketWithFilesCubit.submitTicketWithFiles(
                                   request,
                                 );

@@ -84,6 +84,16 @@ class MyApp extends StatelessWidget {
       initialRoute: loggedIn ? Routes.baseOfApp : Routes.splashScreen,
       theme: ThemeData(
         useMaterial3: true,
+        cardTheme: const CardThemeData(
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+        ),
         scaffoldBackgroundColor: CustomColorsManager.scaffoldBGColor,
         fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily ?? 'IBM Plex Sans Arabic',
         textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(),

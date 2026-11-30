@@ -94,7 +94,7 @@ class AuthDataSourceImp implements AuthDataSource {
 
     try {
       final Response response = await dio.post(
-        Api.baseUrl + Api.sendOtpVerification(),
+        '${Api.baseUrl}/${Api.sendOtpVerification()}',
         data: sendOtpVerificationRequest.toJson(),
         options: Options(headers: {'Content-Type': 'application/json'}),
       );
@@ -114,7 +114,7 @@ class AuthDataSourceImp implements AuthDataSource {
 
     try {
       final Response response = await dio.post(
-        Api.baseUrl + Api.verifyOtp(),
+        '${Api.baseUrl}/${Api.verifyOtp()}',
         data: request.toJson(),
         options: Options(headers: {'Content-Type': 'application/json'}),
       );

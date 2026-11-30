@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:remotely/core/error/failure.dart';
 import 'package:remotely/core/helpers/snakbar_manager.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/models/responses/upload_files_response.dart';
@@ -25,6 +24,7 @@ class UploadFilesCubit extends Cubit<UploadFilesState> {
       _uploadedFileIdsPerFile.expand((ids) => ids).toList();
 
   Future<void> uploadFiles(File file) async {
+    if (state is UploadFilesLoading) return;
     emit(UploadFilesLoading());
 
     final fileName = file.path.split(RegExp(r'[/\\]')).last;
@@ -39,22 +39,17 @@ class UploadFilesCubit extends Cubit<UploadFilesState> {
         emit(const UploadFilesError(message: 'فشل رفع الملف'));
       },
       (response) async {
-        if (response.statusCode != 200) {
+        final ids = response.result;
+        if (response.statusCode != 200 || ids == null || ids.isEmpty) {
           AppSnackBar.error(response.message ?? 'حدث خطأ ما أثناء الرفع');
           emit(const UploadFilesError(message: 'UploadFilesError'));
           emit(UploadFilesInitial());
           return;
         }
 
-        final uploadFilesResponse = UploadFilesResponse.fromJson(response.toJson());
-
-        if (uploadFilesResponse.result != null && uploadFilesResponse.result!.isNotEmpty) {
-          _uploadedFileNames.add(fileName);
-          _uploadedFileIdsPerFile.add(List<int>.from(uploadFilesResponse.result!));
-        }
-        debugPrint(uploadedFileIds.toString());
-
-        emit(UploadFilesLoaded(response: uploadFilesResponse));
+        _uploadedFileNames.add(fileName);
+        _uploadedFileIdsPerFile.add(List<int>.of(ids));
+        emit(UploadFilesLoaded(response: response));
       },
     );
   }

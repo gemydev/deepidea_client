@@ -25,7 +25,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
             const SubAppBar(title: "نقاط الولاء"),
             const SizedBox(height: 10),
             Container(
-              color: CustomColorsManager.appGreen,
+              color: CustomColorsManager.white,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 15),
                 child: Column(
@@ -41,7 +41,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
                               CustomText(
                                 "نقاط الولاء",
                                 style: CustomStyleManger.normalText.copyWith(
-                                  color: CustomColorsManager.white,
+                                  color: CustomColorsManager.mainTextColor,
                                   fontSize: 17,
                                 ),
                               ),
@@ -49,7 +49,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
                               CustomText(
                                 "50 نقطة",
                                 style: CustomStyleManger.heading1.copyWith(
-                                  color: CustomColorsManager.white,
+                                  color: CustomColorsManager.mainTextColor,
                                   fontSize: 30,
                                 ),
                               ),
@@ -57,7 +57,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
                               CustomText(
                                 "اكسب المزيد من النقاط واستمتع بالمزايا الحصرية",
                                 style: CustomStyleManger.normalText.copyWith(
-                                  color: CustomColorsManager.white,
+                                  color: CustomColorsManager.mainTextColor,
                                   fontSize: 16,
                                 ),
                               ),
@@ -70,9 +70,9 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
                     const SizedBox(height: 20),
                     Container(
                       decoration: BoxDecoration(
-                        color: CustomColorsManager.white.withValues(alpha: 0.3),
+                        color: CustomColorsManager.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: CustomColorsManager.white),
+                        border: Border.all(color: CustomColorsManager.unSelectedBorderColor),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 15.0, horizontal: 20),
@@ -86,7 +86,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
                                   CustomText(
                                     "100 نقطة مجانية",
                                     style: CustomStyleManger.heading1.copyWith(
-                                      color: CustomColorsManager.white,
+                                      color: CustomColorsManager.mainTextColor,
                                       fontSize: 22,
                                     ),
                                   ),
@@ -94,7 +94,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
                                   CustomText(
                                     "الوقت المتبقي : 10:45:22",
                                     style: CustomStyleManger.normalText.copyWith(
-                                      color: CustomColorsManager.lightWhiteTextColor,
+                                      color: CustomColorsManager.grayTextColor,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -186,7 +186,7 @@ class _LoyaltyPointsState extends State<LoyaltyPoints> {
               padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 15),
               child: Container(
                 decoration: BoxDecoration(
-                  color: CustomColorsManager.white.withValues(alpha: 0.35),
+                  color: CustomColorsManager.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: CustomColorsManager.unSelectedBorderColor),
                 ),

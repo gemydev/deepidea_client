@@ -9,10 +9,14 @@ import '../models/chat_models.dart';
 /// Customer Chat API routes. The sender and website come from the `auth-key`,
 /// so no identity fields are sent in requests.
 class ChatApi {
-  static const String baseUrl = '${Api.baseUrlPortal}Chat/';
+  /// The Chat API runs on StoreApi (`dev2-huge`), not on [Api.baseUrl]:
+  /// `dev2.newgooobig.com` is Starterkit and answers `/MyPortalStoreAPI/Chat/*` with HTML.
+  static const String host = 'https://dev2-huge.newgooobig.com';
 
-  /// SignalR hub (`BASE_URL/chathub`), authenticated with the same `auth-key`.
-  static const String hubUrl = '${Api.baseUrl}/chathub';
+  static const String baseUrl = '$host/MyPortalStoreAPI/Chat/';
+
+  /// SignalR hub (`HOST/chathub`), authenticated with the same `auth-key`.
+  static const String hubUrl = '$host/chathub';
 
   static const String me = 'me';
   static const String unread = 'unread';
@@ -31,7 +35,7 @@ class ChatApi {
 
   /// `attachmentUrl` is relative to the host, e.g. `/MyPortalStoreAPI/Chat/...`.
   static String absolute(String path) =>
-      path.startsWith('http') ? path : '${Api.baseUrl}${path.startsWith('/') ? '' : '/'}$path';
+      path.startsWith('http') ? path : '$host${path.startsWith('/') ? '' : '/'}$path';
 
   static const int maxContentLength = 4000;
   static const int maxAttachmentBytes = 25 * 1024 * 1024;
@@ -196,6 +200,13 @@ class ChatApiService {
   /// Known statuses get an Arabic message; otherwise the server's message is used.
   /// Errors can be `{"message"}`, ValidationProblemDetails, or plain text/HTML from a proxy.
   String _errorMessage(DioException e) {
+    final body = e.response?.data;
+    // Once routing is fixed, a missing Chat API returns 404 "API endpoint not found." instead of HTML.
+    if (e.response?.statusCode == 404 &&
+        body is Map &&
+        '${body['message']}'.toLowerCase().contains('endpoint not found')) {
+      return 'خدمة المحادثة غير متاحة حاليًا';
+    }
     switch (e.response?.statusCode) {
       case 401:
       case 403:

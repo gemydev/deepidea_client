@@ -54,6 +54,12 @@ class GetAllTicketsCubit extends Cubit<GetAllTicketsState> {
                   .toList() ??
               [];
 
+          final completedTickets =
+              getAllTicketsResponse.result
+                  ?.where((ticket) => ticket.statusId == 2)
+                  .toList() ??
+              [];
+
           if (isClosed) return;
           emit(
             GetAllTicketsLoaded(
@@ -61,6 +67,7 @@ class GetAllTicketsCubit extends Cubit<GetAllTicketsState> {
               currentTickets: currentTickets,
               closedTickets: closedTickets,
               underProgressTickets: underProgressTickets,
+              completedTickets: completedTickets,
             ),
           );
         }

@@ -41,7 +41,7 @@ class NetworkClient {
         data: request,
         options: options ?? Options(headers: headers),
       );
-      return jsonDecode(response.toString());
+      return _responseBodyAsMap(response.data);
     } on DioException catch (e) {
       _handleDioException(e);
       rethrow;
@@ -58,7 +58,7 @@ class NetworkClient {
         endpoint,
         options: options ?? Options(receiveDataWhenStatusError: true, headers: headers),
       );
-      return jsonDecode(response.toString());
+      return _responseBodyAsMap(response.data);
     } on DioException catch (e) {
       _handleDioException(e);
       rethrow;
@@ -86,7 +86,7 @@ class NetworkClient {
             ),
         data: query,
       );
-      return jsonDecode(response.toString());
+      return _responseBodyAsMap(response.data);
     } on DioException catch (e) {
       _handleDioException(e);
       rethrow;
@@ -109,12 +109,15 @@ class NetworkClient {
             options ??
             Options(
               responseType: ResponseType.json,
+              contentType: query is FormData
+                  ? '${Headers.multipartFormDataContentType}; boundary=${query.boundary}'
+                  : null,
               receiveDataWhenStatusError: true,
               headers: headers,
             ),
         data: query,
       );
-      return jsonDecode(response.toString());
+      return _responseBodyAsMap(response.data);
     } on DioException catch (e) {
       _handleDioException(e);
       rethrow;
@@ -163,7 +166,11 @@ class NetworkClient {
     if (data is Map) {
       return Map<String, dynamic>.from(data);
     }
-    return jsonDecode(data.toString()) as Map<String, dynamic>;
+    if (data is String) {
+      final decoded = jsonDecode(data);
+      if (decoded is Map<String, dynamic>) return decoded;
+    }
+    throw const FormatException('Expected a JSON object from the server');
   }
 
   /// POST (FormData)
@@ -187,7 +194,7 @@ class NetworkClient {
             ),
         data: query,
       );
-      return jsonDecode(response.toString());
+      return _responseBodyAsMap(response.data);
     } on DioException catch (e) {
       _handleDioException(e);
       rethrow;
@@ -218,7 +225,7 @@ class NetworkClient {
             ),
         data: query,
       );
-      return jsonDecode(response.toString());
+      return _responseBodyAsMap(response.data);
     } on DioException catch (e) {
       _handleDioException(e);
       rethrow;

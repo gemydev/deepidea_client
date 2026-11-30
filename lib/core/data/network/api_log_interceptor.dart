@@ -5,6 +5,19 @@ import 'package:flutter/foundation.dart';
 
 /// Prints URL, request and response of every Dio call to the console (debug builds only).
 class ApiLogInterceptor extends Interceptor {
+  static const _sensitiveKeys = {
+    'authorization',
+    'authkey',
+    'token',
+    'accesstoken',
+    'refreshtoken',
+    'password',
+    'passowrd',
+    'oldpassword',
+    'newpassword',
+    'otp',
+  };
+
   static const _encoder = JsonEncoder.withIndent('  ');
 
   @override
@@ -37,7 +50,8 @@ class ApiLogInterceptor extends Interceptor {
       '┌── ❌ ERROR ${err.response?.statusCode ?? ''} (${_elapsed(err.requestOptions)}) ──────────',
       '│ ${err.requestOptions.method} ${err.requestOptions.uri}',
       '│ Type: ${err.type}',
-      if (err.message != null) '│ Message: ${err.message}',
+      if (err.response?.statusCode != null)
+        '│ HTTP status: ${err.response?.statusCode}',
       if (err.response?.data != null) '│ Body: ${_format(err.response?.data)}',
       '└──────────────────────────────────────────────',
     ]);
@@ -53,18 +67,46 @@ class ApiLogInterceptor extends Interceptor {
   String _format(dynamic data) {
     if (data is FormData) {
       final fields = {for (final f in data.fields) f.key: f.value};
-      final files = data.files.map((f) => '${f.key}: ${f.value.filename}').toList();
+      final files = data.files
+          .map((f) => '${f.key}: ${f.value.filename}')
+          .toList();
       return _format({'fields': fields, 'files': files});
     }
     if (data is List<int>) return '<${data.length} bytes>';
     if (data is Map || data is List) {
       try {
-        return _encoder.convert(data);
+        return _encoder.convert(_redact(data));
       } catch (_) {
-        return data.toString();
+        return '<unserializable body>';
+      }
+    }
+    if (data is String) {
+      try {
+        return _encoder.convert(_redact(jsonDecode(data)));
+      } on FormatException {
+        return '<text body>';
       }
     }
     return data.toString();
+  }
+
+  Object? _redact(Object? value) {
+    if (value is Map) {
+      return value.map((key, entry) {
+        final normalizedKey = key.toString().toLowerCase().replaceAll(
+          RegExp(r'[^a-z]'),
+          '',
+        );
+        return MapEntry(
+          key,
+          _sensitiveKeys.contains(normalizedKey)
+              ? '<redacted>'
+              : _redact(entry),
+        );
+      });
+    }
+    if (value is List) return value.map(_redact).toList();
+    return value;
   }
 
   // Print line by line so logcat doesn't truncate long bodies.

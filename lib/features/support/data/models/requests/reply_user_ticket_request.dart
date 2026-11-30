@@ -13,7 +13,7 @@ class ReplyUserTicketRequest {
     return ReplyUserTicketRequest(
       ticketId: json['TicketId'] as int,
       message: json['Msg'] as String,
-      fileIds: (json['FileIds'] as List?)?.map((e) => int.tryParse(e.toString()) ?? 0).toList() ??
+      fileIds: ((json['files'] ?? json['FileIds']) as List?)?.map((e) => int.tryParse(e.toString()) ?? 0).toList() ??
           const [],
     );
   }
@@ -22,7 +22,7 @@ class ReplyUserTicketRequest {
     return {
       'TicketId': ticketId,
       'Msg': message,
-      if (fileIds.isNotEmpty) 'FileIds': fileIds,
+      if (fileIds.isNotEmpty) 'files': fileIds,
     };
   }
 }

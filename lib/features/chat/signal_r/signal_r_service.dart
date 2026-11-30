@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 
+import 'package:signalr_netcore/ihub_protocol.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
 import '../data/api_service.dart';
@@ -12,6 +14,8 @@ import '../models/chat_models.dart';
 class ChatHubService {
   HubConnection? _connection;
   final Set<int> _joined = {};
+  Timer? _restartTimer;
+  int _restartAttempt = 0;
 
   void Function(ChatMessage message)? onMessage;
   void Function(ChatReadEvent event)? onRead;
@@ -33,6 +37,10 @@ class ChatHubService {
           ChatApi.hubUrl,
           options: HttpConnectionOptions(
             accessTokenFactory: () async => ChatApiService.authKey,
+            // nginx drops headers with underscores, so use `auth-key` (not `auth_key`).
+            headers: MessageHeaders()..setHeaderValue('auth-key', ChatApiService.authKey),
+            // The library default (2s) is too short for negotiate on slow networks.
+            requestTimeout: 15000,
           ),
         )
         .withAutomaticReconnect(retryDelays: [0, 2000, 5000, 10000, 20000, 30000])
@@ -62,16 +70,45 @@ class ChatHubService {
     connection.onreconnecting(({error}) => log('[CHAT] reconnecting: $error'));
     connection.onreconnected(({connectionId}) async {
       log('[CHAT] reconnected');
-      for (final id in _joined.toList()) {
-        await _invoke('JoinConversationGroup', [id]);
-      }
-      onReconnected?.call();
+      await _rejoinAndNotify();
     });
-    connection.onclose(({error}) => log('[CHAT] closed: $error'));
+    // Once the automatic retries run out the connection stays closed, so keep restarting it.
+    connection.onclose(({error}) {
+      log('[CHAT] closed: $error');
+      _scheduleRestart();
+    });
 
     _connection = connection;
     await connection.start();
+    _restartAttempt = 0;
     log('[CHAT] connected');
+  }
+
+  Future<void> _rejoinAndNotify() async {
+    for (final id in _joined.toList()) {
+      await _invoke('JoinConversationGroup', [id]);
+    }
+    onReconnected?.call();
+  }
+
+  void _scheduleRestart() {
+    if (_connection == null || _restartTimer?.isActive == true) return;
+    const delays = [5, 10, 20, 30];
+    final seconds = delays[_restartAttempt.clamp(0, delays.length - 1)];
+    _restartAttempt++;
+    _restartTimer = Timer(Duration(seconds: seconds), () async {
+      final connection = _connection;
+      if (connection == null || connection.state != HubConnectionState.Disconnected) return;
+      try {
+        await connection.start();
+        _restartAttempt = 0;
+        log('[CHAT] restarted');
+        await _rejoinAndNotify();
+      } catch (e) {
+        log('[CHAT] restart failed: $e');
+        _scheduleRestart();
+      }
+    });
   }
 
   /// Join before loading the first page so no live message is missed.
@@ -88,6 +125,7 @@ class ChatHubService {
   Future<void> disconnect() async {
     final connection = _connection;
     _connection = null;
+    _restartTimer?.cancel();
     _joined.clear();
     try {
       await connection?.stop();

@@ -89,19 +89,31 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen>
     sl<GetAllTicketsCubit>().getAllTickets();
   }
 
-  void _reOpenTicket() {
+  bool _reopening = false;
+
+  /// Stays on the ticket and reloads it, so the new status and the message box show right away.
+  /// (Get.back() here used to close the snackbar instead of the screen, leaving a stale page.)
+  Future<void> _reOpenTicket() async {
+    if (_reopening) return;
+    _reopening = true;
     final t = _ticketFromState(_detailsCubit.state);
-    sl<ReOpenTicketCubit>()
-        .reOpenTicket(
-          ReOpenTicketRequest(
-            ticketId: t.ticketId!.toInt(),
-            message: 'إعادة فتح التذكرة',
-          ),
-        )
-        .then((_) {
-          Get.back();
-          sl<GetAllTicketsCubit>().getAllTickets();
-        });
+    final cubit = sl<ReOpenTicketCubit>();
+    try {
+      await cubit.reOpenTicket(
+        ReOpenTicketRequest(ticketId: t.ticketId!.toInt(), message: 'إعادة فتح التذكرة'),
+      );
+      if (!mounted) return;
+      if (cubit.state is ReOpenTicketLoaded) {
+        AppSnackBar.success('تمت إعادة فتح التذكرة');
+        _detailsCubit.getTicketDetails(t.ticketId!.toString());
+        _conversationCubit.getTicketConversation(t.ticketId!.toString(), silent: true);
+        sl<GetAllTicketsCubit>().getAllTickets();
+      } else {
+        AppSnackBar.error('تعذّر إعادة فتح التذكرة، حاول مرة أخرى');
+      }
+    } finally {
+      _reopening = false;
+    }
   }
 
   void _showSendMessage() {
@@ -115,9 +127,7 @@ class _TicketDetailsScreenState extends State<TicketDetailsScreen>
       listenWhen: (prev, curr) => curr is GetTicketDetailsError,
       listener: (context, state) {
         if (state is GetTicketDetailsError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذّر تحميل تفاصيل التذكرة')),
-          );
+          AppSnackBar.error('تعذّر تحميل تفاصيل التذكرة');
         }
       },
       child: BlocBuilder<GetTicketDetailsCubit, GetTicketDetailsState>(
@@ -281,10 +291,28 @@ class _ConversationTab extends StatelessWidget {
         Expanded(
           child: MessagesList(ticketId: ticketId, cubit: conversationCubit),
         ),
-        _MessageInputBar(
-          ticketId: ticketId,
-          conversationCubit: conversationCubit,
-        ),
+        // No new messages on a finished ticket; it has to be reopened first.
+        if (TicketCard.isFinished(ticket.statusId))
+          Container(
+            width: double.infinity,
+            color: CustomColorsManager.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: CustomText(
+              ticket.statusId == 2
+                  ? 'تمت معالجة التذكرة. أعد فتحها من «تفاصيل التذكرة» لإرسال رسالة جديدة.'
+                  : 'التذكرة مغلقة، لا يمكن إرسال رسائل جديدة.',
+              textAlign: TextAlign.center,
+              style: CustomStyleManger.normalText.copyWith(
+                fontSize: 13,
+                color: CustomColorsManager.lightGrayTextColor,
+              ),
+            ),
+          )
+        else
+          _MessageInputBar(
+            ticketId: ticketId,
+            conversationCubit: conversationCubit,
+          ),
       ],
     );
   }
