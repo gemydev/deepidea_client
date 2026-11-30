@@ -6,6 +6,7 @@ import '../../../../injection_container/injection_container.dart';
 import '../../../home/presentation/cubits/get_packages/get_packages_cubit.dart';
 import '../../../home/presentation/widgets/aap_service.dart';
 import '../widgets/empty_state.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class Services extends StatefulWidget {
   const Services({super.key});
@@ -46,9 +47,7 @@ class _ServicesState extends State<Services> {
                     child: BlocBuilder<GetPackagesCubit, GetPackagesState>(
                       builder: (context, state) {
                         if (state is GetPackagesLoading) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
+                          return const ShimmerCardList();
                         } else if (state is GetPackagesError) {
                           return EmptyStateWidget(
                             message: 'لا توجد خدمات متاحة لهذا لعميل',

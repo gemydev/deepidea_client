@@ -12,6 +12,7 @@ import '../../../home/presentation/cubits/get_registered_services_and_packages/g
 import '../../../home/presentation/widgets/bottom_sheets/service_details.dart';
 import '../../../support/presentation/widgets/sub_app_bar.dart';
 import '../widgets/package_details.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({super.key});
@@ -51,7 +52,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     bloc: registeredCubit,
                     builder: (context, state) {
                       if (state is GetRegisteredServicesAndPackagesLoading) {
-                        return const Center(child: CircularProgressIndicator());
+                        return const ShimmerCardList();
                       }
 
                       if (state is GetRegisteredServicesAndPackagesError) {

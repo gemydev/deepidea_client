@@ -8,6 +8,7 @@ import '../../../../../core/widgets/custom_text.dart';
 import '../../../../../injection_container/injection_container.dart';
 import '../../../data/models/responses/get_ticket_conversation_response.dart';
 import '../../cubits/get_ticket_conversation/get_ticket_conversation_cubit.dart';
+import '../../../../../core/widgets/app_shimmer.dart';
 
 /// Warm beige / brown accents (timeline in design reference).
 class _TimelinePalette {
@@ -111,7 +112,7 @@ class _ActionsTimelineState extends State<ActionsTimeline> {
       bloc: _conversationCubit,
       builder: (context, state) {
         if (state is GetTicketConversationLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const ShimmerTimeline();
         }
         if (state is GetTicketConversationError) {
           return Center(

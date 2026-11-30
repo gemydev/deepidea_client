@@ -32,6 +32,7 @@ import '../widgets/order_details_taps/messages_list.dart';
 import '../widgets/send_message_bottom_sheet.dart';
 import 'orders_follow.dart';
 import 'ticket_attachment_viewer_screen.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class TicketDetailsScreen extends StatefulWidget {
   const TicketDetailsScreen({super.key});
@@ -726,10 +727,7 @@ class _AttachmentsSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (loading && files.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          )
+          const ShimmerParagraphs(count: 1, padding: EdgeInsets.symmetric(vertical: 8))
         else if (loadFailed && files.isEmpty)
           CustomText(
             'تعذّر تحميل المرفقات',

@@ -8,6 +8,7 @@ import '../../../../injection_container/injection_container.dart';
 import '../../../home/presentation/cubits/get_all_services_by_web_id/get_all_services_by_web_id_cubit.dart';
 import '../../../home/presentation/widgets/external_service.dart';
 import '../widgets/empty_state.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class AllServices extends StatefulWidget {
   const AllServices({super.key});
@@ -53,9 +54,7 @@ class _AllServicesState extends State<AllServices> {
                         >(
                           builder: (context, state) {
                             if (state is GetAllServicesByWebIdLoading) {
-                              return const Center(
-                                child: CircularProgressIndicator(),
-                              );
+                              return const ShimmerCardList(cardHeight: 100);
                             } else if (state is GetAllServicesByWebIdError) {
                               return const EmptyStateWidget(
                                 message: 'حدث خطأ أثناء تحميل الخدمات.',

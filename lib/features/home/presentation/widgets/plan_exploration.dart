@@ -11,6 +11,7 @@ import '../../../../injection_container/injection_container.dart';
 import '../../../cart/presentation/cubit/cart/cart_cubit.dart';
 import '../../../home/presentation/cubits/get_list_of_packages_with_fav/get_list_of_packages_with_fav_cubit.dart';
 import '../../data/models/responses/get_services_list_of_packages_with_fav_response.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 /// شاشة استكشاف الخطط
 class PlanExploration extends StatefulWidget {
@@ -39,9 +40,7 @@ class _PlanExplorationState extends State<PlanExploration> {
       bloc: getServicesCubit,
       builder: (context, state) {
         return switch (state) {
-          GetServicesListOfPackagesWithFavLoading() => const Center(
-            child: CircularProgressIndicator(),
-          ),
+          GetServicesListOfPackagesWithFavLoading() => const ShimmerCardList(count: 2),
 
           GetServicesListOfPackagesWithFavError() => Center(
             child: CustomText(

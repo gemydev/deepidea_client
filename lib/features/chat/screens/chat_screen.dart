@@ -17,6 +17,7 @@ import '../signal_r/chat_cubit/chat_cubit.dart';
 import '../signal_r/chat_cubit/chat_state.dart';
 import '../signal_r/signal_r_service.dart';
 import '../widgets/chat_attachment_preview.dart';
+import '../../../core/widgets/app_shimmer.dart';
 
 final _attachmentCache = <int, Future<Uint8List>>{};
 
@@ -236,7 +237,7 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
   Widget _buildBody(ChatState state) {
     switch (state.status) {
       case ChatStatus.loading:
-        return const Center(child: CircularProgressIndicator());
+        return const ShimmerChat();
       case ChatStatus.error:
         return Center(
           child: Padding(

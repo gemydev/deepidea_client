@@ -10,6 +10,7 @@ import '../../../../core/utils/color_manager/color_manager.dart';
 import '../../../../injection_container/injection_container.dart';
 import '../../../home/presentation/cubits/get_list_of_packages_with_fav/get_list_of_packages_with_fav_cubit.dart';
 import '../widgets/subscription_card.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class CompaniesActivities extends StatefulWidget {
   const CompaniesActivities({super.key});
@@ -128,7 +129,7 @@ class _CompaniesActivitiesState extends State<CompaniesActivities> {
                           return SubscriptionList(packages: state.response.result!);
                         }
 
-                        return CircularProgressIndicator();
+                        return const ShimmerTileList(count: 4);
                       },
                     ),
                   ],

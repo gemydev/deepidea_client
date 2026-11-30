@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../injection_container/injection_container.dart';
 import '../../../cart/data/models/responses/get_invoices_and_packages_response.dart';
 import '../../../cart/presentation/cubit/get_invoices_and_packages/get_invoices_and_packages_cubit.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class Invoices extends StatefulWidget {
   const Invoices({super.key});
@@ -40,7 +41,7 @@ class _InvoicesState extends State<Invoices> {
                   bloc: getInvoicesAndPackagesCubit,
                   builder: (context, state) {
                     if (state is GetInvoicesAndPackagesLoading) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const ShimmerCardList(cardHeight: 110);
                     } else if (state is GetInvoicesAndPackagesError) {
                       return Center(
                         child: CustomText(

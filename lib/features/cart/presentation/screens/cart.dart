@@ -23,6 +23,7 @@ import '../../../home/data/models/responses/get_services_list_of_packages_with_f
 import '../../../home/presentation/cubits/get_packages_from_package_bundle/get_packages_from_package_bundle_cubit.dart';
 import '../../data/models/requests/post_invoices_with_confirm_request.dart';
 import '../cubit/cart/cart_cubit.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class Cart extends StatefulWidget {
   const Cart({super.key});
@@ -301,7 +302,7 @@ class _CartState extends State<Cart> {
                         ),
                       );
                     }
-                    return const Center(child: CircularProgressIndicator());
+                    return const ShimmerCardList(count: 3, cardHeight: 110);
                   },
                 ),
               ),

@@ -15,6 +15,7 @@ import '../../../home/data/models/requests/get_packages_from_backage_bundel.dart
 import '../../../home/presentation/cubits/get_packages_from_package_bundle/get_packages_from_package_bundle_cubit.dart';
 import '../../../support/presentation/widgets/sub_app_bar.dart';
 import '../widgets/package_details.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class PackagesFromBundleScreen extends StatefulWidget {
   const PackagesFromBundleScreen({super.key});
@@ -61,9 +62,7 @@ class _PackagesFromBundleScreenState extends State<PackagesFromBundleScreen> {
                           return AnimatedSwitcher(
                             duration: const Duration(milliseconds: 300),
                             child: switch (state) {
-                              GetPackagesFromPackageBundleLoading() => const Center(
-                                child: CircularProgressIndicator(),
-                              ),
+                              GetPackagesFromPackageBundleLoading() => const ShimmerCardList(cardHeight: 110),
                               GetPackagesFromPackageBundleError() => Center(
                                 child: CustomText(
                                   'حدث خطأ أثناء تحميل تفاصيل الباقة.',

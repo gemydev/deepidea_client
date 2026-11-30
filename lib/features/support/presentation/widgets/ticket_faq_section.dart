@@ -9,6 +9,7 @@ import '../../../../core/widgets/custom_text.dart';
 import '../../../../shared_widgets/section_title.dart';
 import '../../data/models/responses/ticket_faq.dart';
 import '../cubits/get_ticket_faq/get_ticket_faq_cubit.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class TicketFaqSection extends StatelessWidget {
   const TicketFaqSection({super.key, required this.cubit});
@@ -21,10 +22,7 @@ class TicketFaqSection extends StatelessWidget {
       bloc: cubit,
       builder: (context, state) {
         if (state is GetTicketFaqLoading) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
-          );
+          return const ShimmerParagraphs(padding: EdgeInsets.symmetric(vertical: 8));
         }
 
         if (state is GetTicketFaqError) {
@@ -84,10 +82,7 @@ class TicketFaqSection extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (state.isLoadingFaqs)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ShimmerParagraphs(count: 3, padding: EdgeInsets.symmetric(vertical: 8))
             else if (state.faqs.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

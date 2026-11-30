@@ -15,6 +15,7 @@ import '../../../../core/widgets/custom_text_form_field.dart';
 import '../../../../injection_container/injection_container.dart';
 import '../../../../shared_widgets/app_header_with_avatar.dart';
 import '../../../../shared_widgets/ticket_card.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 /// Screen to show ticket orders (current + filtered previous)
 class TicketOrdersFollow extends StatefulWidget {
@@ -235,7 +236,7 @@ class _TicketOrdersFollowState extends State<TicketOrdersFollow>
                 bloc: getAllTicketsCubit,
                 builder: (context, state) {
                   if (state is GetAllTicketsLoading) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const ShimmerCardList();
                   } else if (state is GetAllTicketsError) {
                     return _TicketsEmptyState(
                       message: 'تعذّر تحميل التذاكر',

@@ -12,6 +12,7 @@ import '../../../../core/widgets/custom_text.dart';
 import '../../../../injection_container/injection_container.dart';
 import '../../../servicies/presentaion/widgets/empty_state.dart';
 import '../cubits/get_all_services_by_web_id/get_all_services_by_web_id_cubit.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 class AllServices extends StatefulWidget {
   const AllServices({super.key});
@@ -45,7 +46,7 @@ class _AllServicesState extends State<AllServices> {
           bloc: getAllServicesByWebIdCubit,
           builder: (context, state) {
             if (state is GetAllServicesByWebIdLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const ShimmerCardList(count: 3, cardHeight: 100);
             }
 
             if (state is GetAllServicesByWebIdError) {

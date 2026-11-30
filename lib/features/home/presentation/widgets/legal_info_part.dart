@@ -10,6 +10,7 @@ import '../../../../core/utils/routes_manager/routes_manager.dart';
 import '../../../../core/utils/style_manager/style_manager.dart';
 import '../../../../core/widgets/custom_text.dart';
 import '../../../support/presentation/cubits/get_all_tickets/get_all_tickets_cubit.dart';
+import '../../../../core/widgets/app_shimmer.dart';
 
 void _openTicketsInShellWithFilter(BuildContext context, int statusId) {
   if (Get.isRegistered<BaseShellNavigationController>()) {
@@ -53,12 +54,7 @@ class LegalInfoScreen extends StatelessWidget {
               CustomText('ملخص التذاكر', style: CustomStyleManger.heading1.copyWith(fontSize: 18)),
               const SizedBox(height: 17),
               state is GetAllTicketsLoading
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: CircularProgressIndicator(),
-                      ),
-                    )
+                  ? const ShimmerSummaryRow()
                   : loaded && totalCount == 0
                   ? Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),

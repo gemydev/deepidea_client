@@ -9,6 +9,7 @@ import '../../../../../injection_container/injection_container.dart';
 import '../../../data/models/responses/get_ticket_conversation_response.dart';
 import '../../cubits/get_ticket_conversation/get_ticket_conversation_cubit.dart';
 import '../../screens/ticket_attachment_viewer_screen.dart';
+import '../../../../../core/widgets/app_shimmer.dart';
 
 class MessagesList extends StatefulWidget {
   const MessagesList({super.key, required this.ticketId, this.cubit});
@@ -62,7 +63,7 @@ class _MessagesListState extends State<MessagesList> {
       listener: (context, state) => _scrollToBottom(),
       builder: (context, state) {
         if (state is GetTicketConversationLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const ShimmerChat();
         } else if (state is GetTicketConversationError) {
           return Center(
             child: CustomText(
