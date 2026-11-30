@@ -25,15 +25,17 @@ class GetAllTicketsLoaded extends GetAllTicketsState {
   final List<Ticket> currentTickets;
   final List<Ticket> closedTickets;
   final List<Ticket> underProgressTickets;
+  final List<Ticket> completedTickets;
 
   const GetAllTicketsLoaded({
     required this.closedTickets,
     required this.underProgressTickets,
+    this.completedTickets = const [],
     required this.response,
     required this.currentTickets,
   });
 
   @override
   List<Object?> get props =>
-      [response, currentTickets, closedTickets, underProgressTickets];
+      [response, currentTickets, closedTickets, underProgressTickets, completedTickets];
 }

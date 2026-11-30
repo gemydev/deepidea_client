@@ -1,4 +1,4 @@
-import 'package:remotely/features/chat/signal_r/chat_cubit/chat_cubit.dart';
+import 'package:remotely/features/home/domain/use_cases/upload_file_use_case.dart';
 import 'package:remotely/features/support/data/data_source/support_data_source.dart';
 import 'package:remotely/features/support/domain/use_cases/close_ticket.dart';
 import 'package:remotely/features/support/domain/use_cases/get_all_tickets_use_case.dart';
@@ -20,7 +20,6 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/data/network/dio_client.dart';
-import '../../features/chat/signal_r/signal_r_service.dart';
 import '../../features/support/data/repository/support_repository.dart';
 import '../../features/support/domain/repository/support_repository.dart';
 import '../../features/support/domain/use_cases/get_ticket_conversation_use_case.dart';
@@ -52,6 +51,8 @@ Future<void> supportInit(GetIt sl) async {
   sl.registerFactory(
     () => GetTicketConversationCubit(
       getTicketConversationUseCase: sl<GetTicketConversationUseCase>(),
+      replyUserTicketUseCase: sl<ReplyUserTicketUseCase>(),
+      uploadFilesUseCase: sl<UploadFilesUseCase>(),
     ),
   );
   sl.registerFactory(
@@ -85,11 +86,4 @@ Future<void> supportInit(GetIt sl) async {
   sl.registerFactory<SupportDataSource>(
     () => SupportDataSourceImp(networkClient: sl<NetworkClient>(), prefs: sl<SharedPreferences>()),
   );
-
-  // Chat
-  // Register SignalR service
-  sl.registerLazySingleton<SignalRService>(() => SignalRService());
-
-  // Register ChatCubit
-  sl.registerLazySingleton<ChatCubit>(() => ChatCubit(sl<SignalRService>()));
 }

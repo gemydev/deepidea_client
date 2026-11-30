@@ -19,7 +19,8 @@ class EarlyRenewal extends StatelessWidget {
           height: 125,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xffFCBE1F), Color(0xffF48A27)]),
+            color: CustomColorsManager.white,
+            border: Border.all(color: CustomColorsManager.unSelectedBorderColor),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -37,7 +38,7 @@ class EarlyRenewal extends StatelessWidget {
                           "التجديد المبكر",
                           style: CustomStyleManger.heading1.copyWith(
                             fontSize: 20,
-                            color: CustomColorsManager.white,
+                            color: CustomColorsManager.mainTextColor,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -50,7 +51,7 @@ class EarlyRenewal extends StatelessWidget {
                       maxLines: 2,
                       textAlign: TextAlign.start,
                       style: CustomStyleManger.normalText.copyWith(
-                        color: CustomColorsManager.white,
+                        color: CustomColorsManager.mainTextColor,
                         fontSize: 17,
                       ),
                     ),

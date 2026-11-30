@@ -50,19 +50,32 @@ class TicketCard extends StatelessWidget {
     }
   }
 
-  /// مغلقة → green، مفتوحة → orange، تحت المعالجة → blue؛ غير ذلك → red
+  /// منتهية → green، في الانتظار → orange، جارية → blue، محذوفة → red.
   static Color statusAccentColor(num? statusId) {
     switch (statusId?.toInt()) {
-      case 4:
+      case 2: // تمت المعالجة
+      case 4: // مغلقة
         return CustomColorsManager.green;
-      case 6:
+      case 1: // تم الإرسال
+      case 6: // مفتوحة
+      case 9: // معلّقة
+      case 10: // أعيد فتحها
         return CustomColorsManager.orangeColor;
-      case 8:
+      case 3: // تم الرد
+      case 7: // محولة
+      case 8: // تحت المعالجة
+      case 11: // مصعدة
+      case 12: // تغيير التصنيف
         return CustomColorsManager.blueColor;
-      default:
+      case 5: // محذوفة
         return CustomColorsManager.red;
+      default:
+        return CustomColorsManager.blueColor;
     }
   }
+
+  /// التذكرة منتهية (تمت المعالجة / مغلقة / محذوفة): لا مراسلة عليها.
+  static bool isFinished(num? statusId) => const {2, 4, 5}.contains(statusId?.toInt());
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +88,7 @@ class TicketCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
+          color: CustomColorsManager.white,
           borderRadius: BorderRadius.circular(20),
           border: Border(
             right: BorderSide(color: accent, width: 7),

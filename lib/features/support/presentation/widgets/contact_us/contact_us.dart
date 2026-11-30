@@ -1,3 +1,4 @@
+import 'package:remotely/core/helpers/subscription_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -20,6 +21,7 @@ class ContactUsColumn extends StatelessWidget {
   Future<void> _withAvailableSupporter(
     Future<void> Function(AvailableSupportResponse supporter) action,
   ) async {
+    if (!await ensureActiveSubscription()) return;
     try {
       final supporter =
           await CallApiService(sl<NetworkClient>()).getAvailableSupporter();
@@ -42,22 +44,14 @@ class ContactUsColumn extends StatelessWidget {
     return int.tryParse(raw.trim());
   }
 
-  void _openChat() {
-    final userId = _currentUserId();
-    if (userId == null) {
+  /// The chat API picks the support employee itself (`POST conversations/support`).
+  Future<void> _openChat() async {
+    if (_currentUserId() == null) {
       AppSnackBar.error('تعذر تحديد حسابك. أعد تسجيل الدخول.');
       return;
     }
-
-    _withAvailableSupporter((availableSupporter) async {
-      Get.to(
-        ChatScreen(
-          userId: userId,
-          receiverId: availableSupporter.autoId,
-          clientName: availableSupporter.fullName,
-        ),
-      );
-    });
+    if (!await ensureActiveSubscription()) return;
+    Get.to(() => const ChatScreen());
   }
 
   void _openVoiceCall() {

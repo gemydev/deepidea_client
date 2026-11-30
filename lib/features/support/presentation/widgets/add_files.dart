@@ -32,7 +32,7 @@ class _AddFilesContainerState extends State<AddFilesContainer> {
       allowMultiple: false,
     );
 
-    if (result != null && result.files.single.path != null) {
+    if (mounted && result != null && result.files.single.path != null) {
       setState(() {
         _selectedFile = File(result.files.single.path!);
       });
@@ -46,8 +46,7 @@ class _AddFilesContainerState extends State<AddFilesContainer> {
     return BlocConsumer<UploadFilesCubit, UploadFilesState>(
       bloc: uploadFilesCubit,
       listener: (context, state) {
-        if (state is UploadFilesError) {
-        } else if (state is UploadFilesLoaded) {
+        if (state is UploadFilesError || state is UploadFilesLoaded) {
           setState(() => _selectedFile = null);
         }
       },

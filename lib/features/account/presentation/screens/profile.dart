@@ -149,7 +149,8 @@ class ProfileItem extends StatelessWidget {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: CustomColorsManager.profileBGColor,
+            color: CustomColorsManager.white,
+            border: Border.all(color: CustomColorsManager.unSelectedBorderColor),
             borderRadius: BorderRadius.circular(15),
           ),
           child: Padding(

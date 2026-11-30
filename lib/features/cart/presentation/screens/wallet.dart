@@ -30,7 +30,8 @@ class _WalletState extends State<Wallet> {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: CustomColorsManager.primaryColor,
+                  color: CustomColorsManager.white,
+                  border: Border.all(color: CustomColorsManager.unSelectedBorderColor),
                 ),
                 padding: EdgeInsets.symmetric(vertical: 25, horizontal: 25),
                 child: Row(
@@ -43,7 +44,7 @@ class _WalletState extends State<Wallet> {
                           CustomText(
                             "الرصيد المتاح",
                             style: CustomStyleManger.normalText.copyWith(
-                              color: CustomColorsManager.white,
+                              color: CustomColorsManager.mainTextColor,
                               fontSize: 17,
                             ),
                           ),
@@ -51,7 +52,7 @@ class _WalletState extends State<Wallet> {
                           CustomText(
                             "-250 \$",
                             style: CustomStyleManger.normalText.copyWith(
-                              color: CustomColorsManager.white,
+                              color: CustomColorsManager.mainTextColor,
                               fontWeight: FontWeight.bold,
                               fontSize: 22,
                             ),
@@ -62,8 +63,8 @@ class _WalletState extends State<Wallet> {
                     CustomButton(
                       text: "تحويل",
                       fontSize: 17,
-                      backGroundColor: CustomColorsManager.white,
-                      textColor: CustomColorsManager.primaryColor,
+                      backGroundColor: CustomColorsManager.primaryColor,
+                      textColor: CustomColorsManager.white,
                     ),
                   ],
                 ),

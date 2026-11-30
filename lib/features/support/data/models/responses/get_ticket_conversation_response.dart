@@ -1,3 +1,4 @@
+import '../../../../../core/utils/formatter/date_format.dart';
 class GetTicketConversationResponse {
   final int? statusCode;
   final String? message;
@@ -58,31 +59,58 @@ class GetTicketConversationResponse {
 }
 
 class TicketStatusEntry {
+  /// Same as the matching `conversation[]` autoId when the action is a reply or reopen.
+  final int? autoId;
   final int? statusId;
   final String? statusName;
+  final String? traceTitle;
+  final String? message;
   final DateTime? createdDate;
+  final String? createdDateFormatted;
+
+  /// The employee who performed the action; null for client actions.
+  final int? employeeId;
+  final String? employeeName;
 
   TicketStatusEntry({
+    this.autoId,
     this.statusId,
     this.statusName,
+    this.traceTitle,
+    this.message,
     this.createdDate,
+    this.createdDateFormatted,
+    this.employeeId,
+    this.employeeName,
   });
 
   factory TicketStatusEntry.fromJson(Map<String, dynamic> json) {
     return TicketStatusEntry(
+      autoId: json['autoId'] is num ? (json['autoId'] as num).toInt() : null,
       statusId: json['statusId'] is num ? (json['statusId'] as num).toInt() : null,
       statusName: json['statusName']?.toString(),
+      traceTitle: json['traceTitle']?.toString(),
+      message: json['message']?.toString(),
       createdDate: json['createdDate'] != null
-          ? DateTime.tryParse(json['createdDate'].toString())
+          ? parseServerDate(json['createdDate'].toString())
           : null,
+      createdDateFormatted: json['createdDateFormatted']?.toString(),
+      employeeId: json['employeeId'] is num ? (json['employeeId'] as num).toInt() : null,
+      employeeName: json['employeeName']?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
+      'autoId': autoId,
       'statusId': statusId,
       'statusName': statusName,
-      'createdDate': createdDate?.toIso8601String(),
+      'traceTitle': traceTitle,
+      'message': message,
+      'createdDate': createdDate?.toUtc().toIso8601String(), // with Z, so reading it back does not shift it again
+      'createdDateFormatted': createdDateFormatted,
+      'employeeId': employeeId,
+      'employeeName': employeeName,
     };
   }
 }
@@ -179,7 +207,7 @@ class Conversation {
       userFrom: json['userFrom'],
       userTo: json['userTo']?.toString(),
       createdDate: json['createdDate'] != null
-          ? DateTime.tryParse(json['createdDate'])
+          ? parseServerDate(json['createdDate'].toString())
           : null,
       statusName: json['statusName'],
       isClientToEmp: json['isClientToEmp'],
@@ -198,7 +226,7 @@ class Conversation {
       'briefMsg': briefMsg,
       'userFrom': userFrom,
       'userTo': userTo,
-      'createdDate': createdDate?.toIso8601String(),
+      'createdDate': createdDate?.toUtc().toIso8601String(), // with Z, so reading it back does not shift it again
       'statusName': statusName,
       'isClientToEmp': isClientToEmp,
       'filesList': filesList,

@@ -30,6 +30,7 @@ class ServiceItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
+          color: CustomColorsManager.white,
           border: Border.all(
             color: isSelected
                 ? CustomColorsManager.primaryColor
